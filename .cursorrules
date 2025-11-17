@@ -1,0 +1,227 @@
+# Cursor Rules - Node.js TypeScript Project
+# Standards: Clean Code, DRY, SOLID, KISS
+
+## Principes Fondamentaux
+
+### Clean Code
+- **Noms significatifs**: Utiliser des noms de variables, fonctions et classes qui expriment clairement leur intention
+- **Fonctions courtes**: Une fonction doit faire une seule chose et la faire bien (max 20-30 lignes)
+- **Commentaires utiles**: Éviter les commentaires redondants, privilégier le code auto-documenté
+- **Formatage cohérent**: Respecter un style de code uniforme (utiliser Prettier/ESLint)
+- **Gestion d'erreurs**: Toujours gérer les erreurs explicitement, jamais de try-catch silencieux
+- **Pas de code mort**: Supprimer le code commenté et les imports inutilisés
+
+### DRY (Don't Repeat Yourself)
+- **Éviter la duplication**: Extraire la logique répétée dans des fonctions/utilitaires réutilisables
+- **Constantes centralisées**: Définir les valeurs magiques et constantes dans un fichier dédié
+- **Composition**: Préférer la composition à la duplication de code
+- **Helpers partagés**: Créer des modules utilitaires pour les opérations communes
+
+### SOLID
+- **S - Single Responsibility**: Chaque classe/fonction doit avoir une seule raison de changer
+- **O - Open/Closed**: Ouvert à l'extension, fermé à la modification
+- **L - Liskov Substitution**: Les sous-types doivent être substituables à leurs types de base
+- **I - Interface Segregation**: Préférer plusieurs interfaces spécifiques à une interface générale
+- **D - Dependency Inversion**: Dépendre des abstractions, pas des implémentations concrètes
+
+### KISS (Keep It Simple, Stupid)
+- **Simplicité avant tout**: La solution la plus simple qui fonctionne est la meilleure
+- **Éviter la sur-ingénierie**: Ne pas créer d'abstractions prématurées
+- **Lisibilité**: Le code doit être compréhensible par un développeur junior
+- **Pas de complexité inutile**: Éviter les patterns complexes si une solution simple suffit
+
+## Standards TypeScript
+
+### Types et Interfaces
+- **Typage strict**: Utiliser `strict: true` dans tsconfig.json
+- **Interfaces pour les objets**: Préférer `interface` pour les types d'objets
+- **Types pour les unions**: Utiliser `type` pour les unions et intersections
+- **Éviter `any`**: Utiliser `unknown` si le type est vraiment inconnu, sinon typer explicitement
+- **Types utilitaires**: Utiliser les types utilitaires de TypeScript (Pick, Omit, Partial, etc.)
+
+### Structure de Code
+- **Un fichier = une responsabilité**: Un fichier doit exporter une classe, une fonction principale, ou un groupe de fonctions liées
+- **Exports nommés**: Préférer les exports nommés aux exports par défaut
+- **Imports organisés**: Grouper les imports (built-in, externes, internes)
+
+### Fonctions
+- **Paramètres limités**: Maximum 3-4 paramètres, utiliser des objets pour plus de paramètres
+- **Fonctions pures**: Privilégier les fonctions pures (sans effets de bord) quand c'est possible
+- **Type de retour explicite**: Toujours typer le retour des fonctions
+- **Validation des entrées**: Valider les paramètres d'entrée au début de la fonction
+
+## Architecture Node.js
+
+### Structure de Projet
+```
+src/
+  ├── config/          # Configuration
+  ├── domain/          # Logique métier (entities, use cases)
+  ├── infrastructure/  # Implémentations (DB, external APIs)
+  ├── interfaces/      # Contrats (repositories, services)
+  ├── application/     # Services applicatifs
+  ├── utils/           # Utilitaires réutilisables
+  └── types/           # Types TypeScript partagés
+```
+
+### Séparation des Responsabilités
+- **Domain Layer**: Logique métier pure, sans dépendances externes
+- **Infrastructure Layer**: Implémentations concrètes (DB, HTTP, fichiers)
+- **Application Layer**: Orchestration des use cases
+- **Interface Layer**: Contrats et abstractions
+
+### Gestion des Erreurs
+- **Classes d'erreurs personnalisées**: Créer des classes d'erreur spécifiques au domaine
+- **Error handling centralisé**: Utiliser des middlewares/error handlers
+- **Messages d'erreur clairs**: Messages d'erreur explicites et actionnables
+- **Logging approprié**: Logger les erreurs avec le contexte nécessaire
+
+### Async/Await
+- **Toujours utiliser async/await**: Éviter les callbacks et les promesses chaînées
+- **Gestion des erreurs**: Toujours utiliser try-catch avec async/await
+- **Parallélisation**: Utiliser Promise.all() pour les opérations parallèles indépendantes
+
+## Bonnes Pratiques
+
+### Performance
+- **Lazy loading**: Charger les modules seulement quand nécessaire
+- **Mise en cache**: Mettre en cache les résultats coûteux
+- **Pagination**: Toujours paginer les grandes collections
+- **Streaming**: Utiliser les streams pour les gros fichiers
+
+### Sécurité
+- **Validation des entrées**: Toujours valider et sanitizer les entrées utilisateur
+- **Pas de secrets dans le code**: Utiliser des variables d'environnement
+- **Gestion des tokens**: Utiliser des tokens sécurisés avec expiration
+- **HTTPS**: Toujours utiliser HTTPS en production
+
+### Tests
+- **Tests unitaires**: Une fonction = des tests unitaires
+- **Tests d'intégration**: Tester les interactions entre composants
+- **Nommage des tests**: `describe('ComponentName', () => { it('should do something specific', ...) })`
+- **Couverture**: Viser au moins 80% de couverture de code
+
+### Documentation
+- **JSDoc pour les fonctions publiques**: Documenter les fonctions exportées
+- **README à jour**: Maintenir un README avec les instructions d'installation
+- **Changelog**: Maintenir un CHANGELOG pour les versions
+
+## Exemples de Code
+
+### ✅ BON - Fonction simple et claire
+```typescript
+interface User {
+  id: string;
+  email: string;
+  name: string;
+}
+
+async function getUserById(id: string): Promise<User | null> {
+  if (!id) {
+    throw new Error('User ID is required');
+  }
+  
+  return await userRepository.findById(id);
+}
+```
+
+### ❌ MAUVAIS - Fonction complexe et peu claire
+```typescript
+async function getU(id: any): Promise<any> {
+  try {
+    return await db.query('SELECT * FROM users WHERE id = ?', [id]);
+  } catch (e) {
+    console.log(e);
+    return null;
+  }
+}
+```
+
+### ✅ BON - Respect de SOLID (Single Responsibility)
+```typescript
+class UserValidator {
+  validateEmail(email: string): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+}
+
+class UserRepository {
+  async save(user: User): Promise<User> {
+    // Logique de sauvegarde
+  }
+}
+```
+
+### ❌ MAUVAIS - Violation de Single Responsibility
+```typescript
+class UserManager {
+  validateEmail(email: string): boolean { /* ... */ }
+  async save(user: User): Promise<User> { /* ... */ }
+  sendEmail(user: User): void { /* ... */ }
+  generateReport(): Report { /* ... */ }
+}
+```
+
+### ✅ BON - DRY (réutilisation)
+```typescript
+// utils/validation.ts
+export function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+// user.service.ts
+import { isValidEmail } from '../utils/validation';
+
+function createUser(email: string) {
+  if (!isValidEmail(email)) {
+    throw new Error('Invalid email');
+  }
+  // ...
+}
+```
+
+### ❌ MAUVAIS - Duplication
+```typescript
+function createUser(email: string) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('Invalid email');
+  }
+  // ...
+}
+
+function updateUser(email: string) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('Invalid email');
+  }
+  // ...
+}
+```
+
+## Configuration Recommandée
+
+### tsconfig.json
+- `strict: true`
+- `noUnusedLocals: true`
+- `noUnusedParameters: true`
+- `noImplicitReturns: true`
+- `noFallthroughCasesInSwitch: true`
+
+### ESLint Rules
+- `@typescript-eslint/explicit-function-return-type`
+- `@typescript-eslint/no-explicit-any`
+- `@typescript-eslint/no-unused-vars`
+- `prefer-const`
+- `no-var`
+
+## Checklist avant Commit
+
+- [ ] Code respecte les principes SOLID
+- [ ] Pas de duplication (DRY)
+- [ ] Noms de variables/fonctions clairs et significatifs
+- [ ] Fonctions courtes et focalisées
+- [ ] Gestion d'erreurs appropriée
+- [ ] Types TypeScript stricts (pas de `any`)
+- [ ] Tests écrits pour les nouvelles fonctionnalités
+- [ ] Code review effectué
+- [ ] Documentation mise à jour si nécessaire
+
